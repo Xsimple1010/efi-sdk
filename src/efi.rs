@@ -18,7 +18,7 @@ impl Efi {
         Ok(Self { pix_webhook })
     }
 
-    pub fn is_a_valid_if(headers: &HeaderMap) -> (bool, String) {
+    pub fn is_a_valid_ip(headers: &HeaderMap) -> (bool, String) {
         if let Some(forwarded) = headers.get("x-forwarded-for") {
             if let Ok(ips) = forwarded.to_str() {
                 let ip = ips
