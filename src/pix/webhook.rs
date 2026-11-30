@@ -1,6 +1,8 @@
 use serde::{Deserialize, Serialize};
 
-use crate::auth2::EfiOAuth2;
+use std::sync::Arc;
+
+use crate::auth::EfiOAuth2;
 
 // ─── Modelos de resposta da API ───────────────────────────────────────────────
 
@@ -84,13 +86,13 @@ pub struct GnExtras {
     pub erro: Option<ErroPix>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct HorarioDevolucao {
     pub solicitacao: Option<String>,
     pub liquidacao: Option<String>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Devolucao {
     pub id: String,
     #[serde(rename = "rtrId")]
@@ -212,12 +214,13 @@ pub struct CobrancaRecorrenteCallbackPayload {
 // ─── Struct principal ─────────────────────────────────────────────────────────
 
 pub struct EfiPixWebhook {
-    auth: EfiOAuth2,
+    auth: Arc<EfiOAuth2>,
 }
 
 impl EfiPixWebhook {
-    pub fn new(auth: EfiOAuth2) -> Self {
-        Self { auth }
+    /// Aceita `EfiOAuth2` ou `Arc<EfiOAuth2>` (compartilhado com os outros módulos).
+    pub fn new(auth: impl Into<Arc<EfiOAuth2>>) -> Self {
+        Self { auth: auth.into() }
     }
 
     // ── PUT /v2/webhook/:chave ────────────────────────────────────────────────

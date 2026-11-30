@@ -1,8 +1,15 @@
-use crate::{auth2::EfiOAuth2, constants::EFI_IP, pix_webhook::EfiPixWebhook};
+use std::sync::Arc;
+
+use crate::{
+    auth::EfiOAuth2, constants::EFI_IP, pix::cob::EfiPixCob, pix::webhook::EfiPixWebhook,
+    split::EfiSplit,
+};
 use axum::http::HeaderMap;
 
 pub struct Efi {
+    pub pix_cob: EfiPixCob,
     pub pix_webhook: EfiPixWebhook,
+    pub split: EfiSplit,
 }
 
 impl Efi {
@@ -12,10 +19,19 @@ impl Efi {
         cert_pem_path: impl Into<String>,
         production: bool,
     ) -> Result<Self, Box<dyn std::error::Error>> {
-        let auth = EfiOAuth2::new(client_id, client_secret, cert_pem_path, production)?;
-        let pix_webhook = EfiPixWebhook::new(auth);
+        // Um único EfiOAuth2 compartilhado: o cache do token vale para todos os módulos.
+        let auth = Arc::new(EfiOAuth2::new(
+            client_id,
+            client_secret,
+            cert_pem_path,
+            production,
+        )?);
 
-        Ok(Self { pix_webhook })
+        Ok(Self {
+            pix_cob: EfiPixCob::new(Arc::clone(&auth)),
+            pix_webhook: EfiPixWebhook::new(Arc::clone(&auth)),
+            split: EfiSplit::new(auth),
+        })
     }
 
     pub fn is_a_valid_ip(headers: &HeaderMap) -> (bool, String) {

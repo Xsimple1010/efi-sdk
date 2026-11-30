@@ -1,5 +1,5 @@
 use reqwest::Client;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::time::{Duration, Instant};
 use tokio::sync::Mutex;
 
@@ -93,6 +93,37 @@ impl EfiOAuth2 {
             .error_for_status()?
             .json::<TokenResponse>()
             .await?;
+
+        Ok(response)
+    }
+
+    /// Requisição autenticada (Bearer) reaproveitada pelos módulos do SDK.
+    /// Em status != 2xx devolve o corpo completo do erro da Efí.
+    pub(crate) async fn request<B: Serialize + ?Sized>(
+        &self,
+        method: reqwest::Method,
+        path: &str,
+        query: &[(&str, String)],
+        body: Option<&B>,
+    ) -> Result<reqwest::Response, Box<dyn std::error::Error>> {
+        let token = self.access_token().await?;
+        let url = format!("{}{}", self.base_url, path);
+
+        let mut req = self.client.request(method, &url).bearer_auth(&token);
+        if !query.is_empty() {
+            req = req.query(query);
+        }
+        if let Some(body) = body {
+            req = req.json(body);
+        }
+
+        let response = req.send().await?;
+
+        if !response.status().is_success() {
+            let status = response.status();
+            let body = response.text().await.unwrap_or_default();
+            return Err(format!("Erro {status}: {body}").into());
+        }
 
         Ok(response)
     }
