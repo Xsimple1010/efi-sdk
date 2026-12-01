@@ -1,12 +1,10 @@
 [package]
 name = "efi-sdk"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
 
 [dependencies]
 axum = "0.8.8"
-# env = "1.0.1"
-
 dotenv = "0.15.0"
 reqwest = { version = "0.13.2", features = ["json", "query"] }
 serde = { version = "1.0.228", features = ["derive"] }
